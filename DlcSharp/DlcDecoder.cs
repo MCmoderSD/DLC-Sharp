@@ -89,7 +89,7 @@ public sealed partial class DlcDecoder
     /// <summary>
     /// Decrypts a container that is given as bytes.
     /// </summary>
-    /// <param name="dlcBytes">The bytes of a .dlc file, as UTF-8 text.</param>
+    /// <param name="dlcBytes">The bytes of a .dlc file. They are read as UTF-8 unless a byte order mark says otherwise.</param>
     /// <param name="cancellationToken">Cancels the request to the key service.</param>
     /// <returns>The packages and files of the container.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="dlcBytes"/> is <see langword="null"/>.</exception>
@@ -99,7 +99,7 @@ public sealed partial class DlcDecoder
     public Task<DlcContainer> DecodeAsync(byte[] dlcBytes, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dlcBytes);
-        return DecodeTextAsync(DlcInput.ReadText(dlcBytes), cancellationToken);
+        return DecodeAsync(new MemoryStream(dlcBytes), cancellationToken);
     }
 
     /// <summary>

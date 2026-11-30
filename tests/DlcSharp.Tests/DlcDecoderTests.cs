@@ -144,6 +144,15 @@ public class DlcDecoderTests
     }
 
     [Fact]
+    public async Task DecodeAsyncByteArrayInUtf16WithByteOrderMarkReturnsTheDecryptedContainer()
+    {
+        byte[] bytes = [.. Encoding.Unicode.Preamble, .. Encoding.Unicode.GetBytes(SampleDlc())];
+        var container = await CreateDecoder(FakeKeyServiceHandler.ReturningKey(Key)).DecodeAsync(bytes, Token);
+
+        AssertIsSample(container);
+    }
+
+    [Fact]
     public async Task DecodeAsyncOptionsReplacedAfterConstructionDoNotAffectTheDecoder()
     {
         var handler = FakeKeyServiceHandler.ReturningKey(Key);

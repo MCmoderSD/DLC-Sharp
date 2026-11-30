@@ -38,11 +38,6 @@ internal readonly struct DlcInput
         return new DlcInput(normalized[..split], normalized[split..]);
     }
 
-    public static string ReadText(byte[] bytes)
-    {
-        return Encoding.UTF8.GetString(bytes);
-    }
-
     public static async Task<string> ReadTextAsync(Stream stream, CancellationToken cancellationToken)
     {
         using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 4096, leaveOpen: true);
