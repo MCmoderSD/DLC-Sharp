@@ -39,8 +39,8 @@ public sealed class DlcDecoderOptions
     public byte[] AppIv { get; set; } = Encoding.ASCII.GetBytes(DefaultAppIv);
 
     /// <summary>
-    /// How long to wait for the key service. Must be positive, or <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> to wait without a limit.
-    /// Default: 30 seconds.
+    /// How long to wait for the key service. Must be positive and at most about 49 days,
+    /// or <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> to wait without a limit. Default: 30 seconds.
     /// </summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 
@@ -66,9 +66,9 @@ public sealed class DlcDecoderOptions
             throw new ArgumentException("AppIv must be exactly 16 bytes.", nameof(AppIv));
         }
 
-        if (Timeout <= TimeSpan.Zero && Timeout != System.Threading.Timeout.InfiniteTimeSpan)
+        if (Timeout != System.Threading.Timeout.InfiniteTimeSpan && (Timeout <= TimeSpan.Zero || Timeout.TotalMilliseconds > uint.MaxValue - 1))
         {
-            throw new ArgumentException("Timeout must be positive or Timeout.InfiniteTimeSpan.", nameof(Timeout));
+            throw new ArgumentException("Timeout must be positive and at most about 49 days, or Timeout.InfiniteTimeSpan.", nameof(Timeout));
         }
 
         return new DlcDecoderOptions

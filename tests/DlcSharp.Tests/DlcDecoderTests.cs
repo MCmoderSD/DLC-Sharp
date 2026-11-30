@@ -135,6 +135,15 @@ public class DlcDecoderTests
     }
 
     [Fact]
+    public async Task DecodeAsyncLongestAllowedTimeoutStillDecodes()
+    {
+        var decoder = CreateDecoder(FakeKeyServiceHandler.ReturningKey(Key), new DlcDecoderOptions { Timeout = TimeSpan.FromMilliseconds(uint.MaxValue - 1) });
+        var container = await decoder.DecodeAsync(SampleDlc(), Token);
+
+        AssertIsSample(container);
+    }
+
+    [Fact]
     public async Task DecodeAsyncOptionsReplacedAfterConstructionDoNotAffectTheDecoder()
     {
         var handler = FakeKeyServiceHandler.ReturningKey(Key);
