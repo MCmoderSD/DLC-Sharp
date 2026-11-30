@@ -4,6 +4,8 @@ namespace DlcSharp.Internal;
 
 internal static class LenientBase64
 {
+    private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
     public static bool IsAlphabet(char c)
@@ -26,6 +28,7 @@ internal static class LenientBase64
         }
         else if (remainder != 0)
         {
+            sb[^1] = Alphabet[Alphabet.IndexOf(sb[^1]) & (remainder == 2 ? 0b110000 : 0b111100)];
             sb.Append('=', 4 - remainder);
         }
 
@@ -68,7 +71,7 @@ internal static class LenientBase64
         {
             return StrictUtf8.GetString(Convert.FromBase64String(s));
         }
-        catch (DecoderFallbackException)
+        catch (Exception ex) when (ex is DecoderFallbackException or FormatException)
         {
             return raw;
         }

@@ -335,6 +335,7 @@ public class DlcDecoderTests
     [Theory]
     [InlineData("<rc></rc>", 0)]
     [InlineData("<rc>QUJDREVGR0hJSktMTU5P</rc>", 15)]
+    [InlineData("<rc>AAB</rc>", 2)]
     public async Task DecodeAsyncWhenTheServiceKeyIsTooShortThrowsAnInvalidKeyError(string body, int length)
     {
         var decoder = CreateDecoder(FakeKeyServiceHandler.ReturningBody(body));
