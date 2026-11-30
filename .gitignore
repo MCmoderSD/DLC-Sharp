@@ -22,6 +22,9 @@ TestResults/
 Thumbs.db
 desktop.ini
 
+# Your own containers hold your links
+*.dlc
+
 # Files the examples write next to the DLC file or into the working directory
 *.dlc.key
 links.json
