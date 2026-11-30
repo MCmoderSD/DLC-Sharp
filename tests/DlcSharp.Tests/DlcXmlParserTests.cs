@@ -211,6 +211,27 @@ public class DlcXmlParserTests
         Assert.IsType<XmlException>(exception.InnerException);
     }
 
+    private static string NestedXml(int depth)
+    {
+        return "<dlc><content/>" + string.Concat(Enumerable.Repeat("<x>", depth)) + string.Concat(Enumerable.Repeat("</x>", depth)) + "</dlc>";
+    }
+
+    [Fact]
+    public void ParseAcceptsXmlThatIsNestedUpToTheLimit()
+    {
+        Assert.Empty(Parse(NestedXml(32)).Packages);
+    }
+
+    [Theory]
+    [InlineData(33)]
+    [InlineData(100_000)]
+    public void ParseRejectsXmlThatIsNestedTooDeeply(int depth)
+    {
+        var exception = Assert.Throws<DlcFormatException>(() => Parse(NestedXml(depth)));
+
+        Assert.Contains("nested too deeply", exception.Message);
+    }
+
     [Theory]
     [InlineData("<dlc/>")]
     [InlineData("<dlc><package name=\"x\"/></dlc>")]
