@@ -126,21 +126,17 @@ public class DlcDecoderTests
     }
 
     [Fact]
-    public async Task DecodeAsyncInfiniteTimeoutStillDecodes()
+    public async Task DecodeAsyncInfiniteOrVeryLongTimeoutStillDecodes()
     {
-        var decoder = CreateDecoder(FakeKeyServiceHandler.ReturningKey(Key), new DlcDecoderOptions { Timeout = Timeout.InfiniteTimeSpan });
-        var container = await decoder.DecodeAsync(SampleDlc(), Token);
+        TimeSpan[] timeouts = [Timeout.InfiniteTimeSpan, TimeSpan.FromMilliseconds(uint.MaxValue - 1), TimeSpan.FromMilliseconds(uint.MaxValue), TimeSpan.MaxValue];
 
-        AssertIsSample(container);
-    }
+        foreach (var timeout in timeouts)
+        {
+            var decoder = CreateDecoder(FakeKeyServiceHandler.ReturningKey(Key), new DlcDecoderOptions { Timeout = timeout });
+            var container = await decoder.DecodeAsync(SampleDlc(), Token);
 
-    [Fact]
-    public async Task DecodeAsyncLongestAllowedTimeoutStillDecodes()
-    {
-        var decoder = CreateDecoder(FakeKeyServiceHandler.ReturningKey(Key), new DlcDecoderOptions { Timeout = TimeSpan.FromMilliseconds(uint.MaxValue - 1) });
-        var container = await decoder.DecodeAsync(SampleDlc(), Token);
-
-        AssertIsSample(container);
+            AssertIsSample(container);
+        }
     }
 
     [Fact]

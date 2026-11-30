@@ -63,15 +63,4 @@ public class DlcDecoderOptionsTests
 
         Assert.Equal("Timeout", exception.ParamName);
     }
-
-    [Fact]
-    public void ConstructorRejectsATimeoutThatIsTooLong()
-    {
-        foreach (var timeout in new[] { TimeSpan.FromMilliseconds(uint.MaxValue), TimeSpan.MaxValue })
-        {
-            var exception = Assert.Throws<ArgumentException>(() => new DlcDecoder(new DlcDecoderOptions { Timeout = timeout }));
-
-            Assert.Equal("Timeout", exception.ParamName);
-        }
-    }
 }

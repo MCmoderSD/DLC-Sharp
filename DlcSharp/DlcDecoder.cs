@@ -31,6 +31,8 @@ public sealed partial class DlcDecoder
     private static readonly Regex RcPattern = RcElementRegex();
     private static readonly HttpClient SharedClient = new() { Timeout = Timeout.InfiniteTimeSpan };
 
+    private const uint LongestCancelAfterMilliseconds = uint.MaxValue - 1;
+
     private readonly HttpClient _httpClient;
 
     private readonly DlcDecoderOptions _options;
@@ -182,7 +184,7 @@ public sealed partial class DlcDecoder
         string body;
         using (var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
         {
-            if (_options.Timeout != Timeout.InfiniteTimeSpan)
+            if (_options.Timeout.TotalMilliseconds <= LongestCancelAfterMilliseconds)
             {
                 linked.CancelAfter(_options.Timeout);
             }
