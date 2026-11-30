@@ -149,7 +149,7 @@ public sealed partial class DlcDecoder
     private async Task<DlcContainer> DecodeTextAsync(string text, CancellationToken cancellationToken)
     {
         var input = DlcInput.Parse(text);
-        var encrypted = ReadPayload(input.Payload); // checked before anything is sent
+        var encrypted = ReadPayload(input.Payload);
         var containerKey = await FetchContainerKeyAsync(input.KeyPart, cancellationToken).ConfigureAwait(false);
         return DecodePayload(encrypted, containerKey);
     }
