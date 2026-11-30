@@ -7,7 +7,7 @@ namespace DlcSharp.Internal;
 
 internal static class DlcXmlParser
 {
-    private const int MaxDepth = 32;
+    private const int MaxDepth = 8;
 
     public static DlcContainer Parse(string xml, byte[] containerKey)
     {

@@ -219,11 +219,11 @@ public class DlcXmlParserTests
     [Fact]
     public void ParseAcceptsXmlThatIsNestedUpToTheLimit()
     {
-        Assert.Empty(Parse(NestedXml(32)).Packages);
+        Assert.Empty(Parse(NestedXml(8)).Packages);
     }
 
     [Theory]
-    [InlineData(33)]
+    [InlineData(9)]
     [InlineData(100_000)]
     public void ParseRejectsXmlThatIsNestedTooDeeply(int depth)
     {
