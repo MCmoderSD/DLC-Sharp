@@ -91,13 +91,13 @@ The options are validated and copied when the decoder is created. `AppName`, `Ap
 
 All exceptions derive from `DlcException`. The class is `closed`, so a `switch` over `DlcFormatException` and `DlcServiceException` needs no default arm.
 
-| Exception                    | When                                                                                                                                                                                                                          |
-|------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `DlcFormatException`         | The input is too short (88 characters or fewer) or not Base64, the payload length is not a multiple of 16, the decrypted data is not XML (usually a wrong key), or the XML is malformed, has a DTD, or has no content element |
-| `DlcServiceException`        | The key service failed. Check `Error`: `Unreachable`, `Timeout`, `HttpError` (see `StatusCode`), `MissingKey` (answer without a key, for example a rate limit or a blocked app name) or `InvalidKey`                          |
-| `OperationCanceledException` | Your `CancellationToken` was cancelled                                                                                                                                                                                        |
+| Exception                    | When                                                                                                                                                                                                                                             |
+|------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `DlcFormatException`         | The input is too short (88 characters or fewer) or not Base64, the payload length is not a multiple of 16, the decrypted data is not XML (usually a wrong key), or the XML is malformed, nested too deeply, has a DTD, or has no content element |
+| `DlcServiceException`        | The key service failed. Check `Error`: `Unreachable`, `Timeout`, `HttpError` (see `StatusCode`), `MissingKey` (answer without a key, for example a rate limit or a blocked app name) or `InvalidKey`                                             |
+| `OperationCanceledException` | Your `CancellationToken` was cancelled                                                                                                                                                                                                           |
 
-Invalid input is rejected before any request is sent.
+Input that is too short, not Base64 or has a payload length that is not a multiple of 16 is rejected before any request is sent.
 
 ## How it works
 

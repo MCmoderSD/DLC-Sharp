@@ -40,7 +40,7 @@ public sealed class DlcDecoderOptions
 
     /// <summary>
     /// How long to wait for the key service. Must be positive, or <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> to wait without a limit.
-    /// Default: 30 seconds.
+    /// Very large values such as <see cref="TimeSpan.MaxValue"/> mean no limit as well. Default: 30 seconds.
     /// </summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 

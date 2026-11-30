@@ -31,6 +31,8 @@ public sealed partial class DlcDecoder
     private static readonly Regex RcPattern = RcElementRegex();
     private static readonly HttpClient SharedClient = new() { Timeout = Timeout.InfiniteTimeSpan };
 
+    private const uint LongestCancelAfterMilliseconds = uint.MaxValue - 1;
+
     private readonly HttpClient _httpClient;
 
     private readonly DlcDecoderOptions _options;
@@ -89,7 +91,7 @@ public sealed partial class DlcDecoder
     /// <summary>
     /// Decrypts a container that is given as bytes.
     /// </summary>
-    /// <param name="dlcBytes">The bytes of a .dlc file, as UTF-8 text.</param>
+    /// <param name="dlcBytes">The bytes of a .dlc file. They are read as UTF-8 unless a byte order mark says otherwise.</param>
     /// <param name="cancellationToken">Cancels the request to the key service.</param>
     /// <returns>The packages and files of the container.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="dlcBytes"/> is <see langword="null"/>.</exception>
@@ -99,7 +101,7 @@ public sealed partial class DlcDecoder
     public Task<DlcContainer> DecodeAsync(byte[] dlcBytes, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dlcBytes);
-        return DecodeTextAsync(DlcInput.ReadText(dlcBytes), cancellationToken);
+        return DecodeAsync(new MemoryStream(dlcBytes), cancellationToken);
     }
 
     /// <summary>
@@ -141,17 +143,18 @@ public sealed partial class DlcDecoder
             throw new ArgumentException("The container key must be exactly 16 bytes.", nameof(containerKey));
         }
 
-        return DecodePayload(DlcInput.Parse(dlcContent).Payload, containerKey);
+        return DecodePayload(ReadPayload(DlcInput.Parse(dlcContent).Payload), containerKey);
     }
 
     private async Task<DlcContainer> DecodeTextAsync(string text, CancellationToken cancellationToken)
     {
         var input = DlcInput.Parse(text);
+        var encrypted = ReadPayload(input.Payload);
         var containerKey = await FetchContainerKeyAsync(input.KeyPart, cancellationToken).ConfigureAwait(false);
-        return DecodePayload(input.Payload, containerKey);
+        return DecodePayload(encrypted, containerKey);
     }
 
-    private static DlcContainer DecodePayload(string payload, byte[] containerKey)
+    private static byte[] ReadPayload(string payload)
     {
         var encrypted = LenientBase64.Decode(payload);
         if (encrypted.Length == 0 || encrypted.Length % DlcCrypto.BlockSize != 0)
@@ -159,6 +162,11 @@ public sealed partial class DlcDecoder
             throw new DlcFormatException($"The encrypted payload is truncated or corrupt: its length ({encrypted.Length} bytes) is not a positive multiple of 16.");
         }
 
+        return encrypted;
+    }
+
+    private static DlcContainer DecodePayload(byte[] encrypted, byte[] containerKey)
+    {
         var decrypted = DlcCrypto.DecryptCbcNoPadding(encrypted, containerKey, containerKey);
 
         var xmlBytes = LenientBase64.Decode(Encoding.ASCII.GetString(decrypted));
@@ -176,7 +184,7 @@ public sealed partial class DlcDecoder
         string body;
         using (var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
         {
-            if (_options.Timeout != Timeout.InfiniteTimeSpan)
+            if (_options.Timeout.TotalMilliseconds <= LongestCancelAfterMilliseconds)
             {
                 linked.CancelAfter(_options.Timeout);
             }

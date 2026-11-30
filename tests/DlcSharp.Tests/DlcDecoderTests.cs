@@ -126,10 +126,24 @@ public class DlcDecoderTests
     }
 
     [Fact]
-    public async Task DecodeAsyncInfiniteTimeoutStillDecodes()
+    public async Task DecodeAsyncInfiniteOrVeryLongTimeoutStillDecodes()
     {
-        var decoder = CreateDecoder(FakeKeyServiceHandler.ReturningKey(Key), new DlcDecoderOptions { Timeout = Timeout.InfiniteTimeSpan });
-        var container = await decoder.DecodeAsync(SampleDlc(), Token);
+        TimeSpan[] timeouts = [Timeout.InfiniteTimeSpan, TimeSpan.FromMilliseconds(uint.MaxValue - 1), TimeSpan.FromMilliseconds(uint.MaxValue), TimeSpan.MaxValue];
+
+        foreach (var timeout in timeouts)
+        {
+            var decoder = CreateDecoder(FakeKeyServiceHandler.ReturningKey(Key), new DlcDecoderOptions { Timeout = timeout });
+            var container = await decoder.DecodeAsync(SampleDlc(), Token);
+
+            AssertIsSample(container);
+        }
+    }
+
+    [Fact]
+    public async Task DecodeAsyncByteArrayInUtf16WithByteOrderMarkReturnsTheDecryptedContainer()
+    {
+        byte[] bytes = [.. Encoding.Unicode.Preamble, .. Encoding.Unicode.GetBytes(SampleDlc())];
+        var container = await CreateDecoder(FakeKeyServiceHandler.ReturningKey(Key)).DecodeAsync(bytes, Token);
 
         AssertIsSample(container);
     }
@@ -240,12 +254,13 @@ public class DlcDecoderTests
     [Theory]
     [InlineData("AAAAAAAAAA" + "AAAAAAAAAA" + "AAA=", 17)]
     [InlineData("====", 0)]
-    public async Task DecodeAsyncPayloadThatIsNotWholeBlocksThrowsAFormatException(string payload, int length)
+    public async Task DecodeAsyncPayloadThatIsNotWholeBlocksThrowsAFormatExceptionWithoutAskingTheService(string payload, int length)
     {
-        var decoder = CreateDecoder(FakeKeyServiceHandler.ReturningKey(Key));
-        var exception = await Assert.ThrowsAsync<DlcFormatException>(() => decoder.DecodeAsync(payload + DlcTestFactory.KeyPart(), Token));
+        var handler = FakeKeyServiceHandler.MustNotBeCalled();
+        var exception = await Assert.ThrowsAsync<DlcFormatException>(() => CreateDecoder(handler).DecodeAsync(payload + DlcTestFactory.KeyPart(), Token));
 
         Assert.Contains($"({length} bytes)", exception.Message);
+        Assert.Empty(handler.Requests);
     }
 
     [Fact]
@@ -295,6 +310,14 @@ public class DlcDecoderTests
     }
 
     [Fact]
+    public async Task DecodeAsyncWhenTheAnswerDoesNotEndInTimeThrowsATimeoutError()
+    {
+        var decoder = CreateDecoder(FakeKeyServiceHandler.ReturningEndlessBody(), new DlcDecoderOptions { Timeout = TimeSpan.FromMilliseconds(50) });
+        var exception = await Assert.ThrowsAsync<DlcServiceException>(() => decoder.DecodeAsync(SampleDlc(), Token).WaitAsync(TimeSpan.FromSeconds(5), Token));
+        Assert.Equal(DlcServiceError.Timeout, exception.Error);
+    }
+
+    [Fact]
     public async Task DecodeAsyncWhenTheCallerCancelsThrowsTheCancellationInsteadOfAServiceError()
     {
         var decoder = CreateDecoder(FakeKeyServiceHandler.Hanging());
@@ -335,6 +358,7 @@ public class DlcDecoderTests
     [Theory]
     [InlineData("<rc></rc>", 0)]
     [InlineData("<rc>QUJDREVGR0hJSktMTU5P</rc>", 15)]
+    [InlineData("<rc>AAB</rc>", 2)]
     public async Task DecodeAsyncWhenTheServiceKeyIsTooShortThrowsAnInvalidKeyError(string body, int length)
     {
         var decoder = CreateDecoder(FakeKeyServiceHandler.ReturningBody(body));

@@ -45,6 +45,15 @@ public class LenientBase64Tests
     }
 
     [Theory]
+    [InlineData("QR", "A")]
+    [InlineData("QR==", "A")]
+    [InlineData("QUJ", "AB")]
+    public void DecodeIgnoresSetBitsBehindTheLastFullByte(string input, string expected)
+    {
+        Assert.Equal(expected, DecodeToAscii(input));
+    }
+
+    [Theory]
     [InlineData("QUJD\r\nREVG", "ABCDEF")]  // line breaks of a DLC file
     [InlineData("\0QUJD\0", "ABC")]         // NUL padding of the decrypted payload
     [InlineData("QU-JD_", "ABC")]           // characters of the URL-safe alphabet
@@ -116,6 +125,7 @@ public class LenientBase64Tests
     [InlineData("ab!=")]        // a character outside the alphabet
     [InlineData("QQ==QQ==")]    // padding in the middle
     [InlineData("//7/")]        // valid Base64, but the bytes are no valid UTF-8
+    [InlineData("e2F=")]        // set bits behind the last full byte, which .NET 11 rejects
     [InlineData("1234")]        // a plain number that happens to be valid Base64
     public void DecodeFieldOrRawReturnsTheInputWhenItIsNoBase64EncodedText(string raw)
     {

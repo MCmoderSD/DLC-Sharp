@@ -7,6 +7,8 @@ namespace DlcSharp.Internal;
 
 internal static class DlcXmlParser
 {
+    private const int MaxDepth = 8;
+
     public static DlcContainer Parse(string xml, byte[] containerKey)
     {
         XDocument document;
@@ -19,6 +21,17 @@ internal static class DlcXmlParser
                 IgnoreComments = true,
                 IgnoreProcessingInstructions = true
             };
+
+            using (var depthReader = XmlReader.Create(new StringReader(xml), settings))
+            {
+                while (depthReader.Read())
+                {
+                    if (depthReader.Depth > MaxDepth)
+                    {
+                        throw new DlcFormatException("The decrypted XML is nested too deeply to be a DLC container.");
+                    }
+                }
+            }
 
             using var stringReader = new StringReader(xml);
             using var reader = XmlReader.Create(stringReader, settings);
