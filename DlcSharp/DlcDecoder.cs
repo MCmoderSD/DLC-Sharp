@@ -141,17 +141,18 @@ public sealed partial class DlcDecoder
             throw new ArgumentException("The container key must be exactly 16 bytes.", nameof(containerKey));
         }
 
-        return DecodePayload(DlcInput.Parse(dlcContent).Payload, containerKey);
+        return DecodePayload(ReadPayload(DlcInput.Parse(dlcContent).Payload), containerKey);
     }
 
     private async Task<DlcContainer> DecodeTextAsync(string text, CancellationToken cancellationToken)
     {
         var input = DlcInput.Parse(text);
+        var encrypted = ReadPayload(input.Payload); // checked before anything is sent
         var containerKey = await FetchContainerKeyAsync(input.KeyPart, cancellationToken).ConfigureAwait(false);
-        return DecodePayload(input.Payload, containerKey);
+        return DecodePayload(encrypted, containerKey);
     }
 
-    private static DlcContainer DecodePayload(string payload, byte[] containerKey)
+    private static byte[] ReadPayload(string payload)
     {
         var encrypted = LenientBase64.Decode(payload);
         if (encrypted.Length == 0 || encrypted.Length % DlcCrypto.BlockSize != 0)
@@ -159,6 +160,11 @@ public sealed partial class DlcDecoder
             throw new DlcFormatException($"The encrypted payload is truncated or corrupt: its length ({encrypted.Length} bytes) is not a positive multiple of 16.");
         }
 
+        return encrypted;
+    }
+
+    private static DlcContainer DecodePayload(byte[] encrypted, byte[] containerKey)
+    {
         var decrypted = DlcCrypto.DecryptCbcNoPadding(encrypted, containerKey, containerKey);
 
         var xmlBytes = LenientBase64.Decode(Encoding.ASCII.GetString(decrypted));

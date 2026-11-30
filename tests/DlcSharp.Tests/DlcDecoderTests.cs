@@ -249,12 +249,13 @@ public class DlcDecoderTests
     [Theory]
     [InlineData("AAAAAAAAAA" + "AAAAAAAAAA" + "AAA=", 17)]
     [InlineData("====", 0)]
-    public async Task DecodeAsyncPayloadThatIsNotWholeBlocksThrowsAFormatException(string payload, int length)
+    public async Task DecodeAsyncPayloadThatIsNotWholeBlocksThrowsAFormatExceptionWithoutAskingTheService(string payload, int length)
     {
-        var decoder = CreateDecoder(FakeKeyServiceHandler.ReturningKey(Key));
-        var exception = await Assert.ThrowsAsync<DlcFormatException>(() => decoder.DecodeAsync(payload + DlcTestFactory.KeyPart(), Token));
+        var handler = FakeKeyServiceHandler.MustNotBeCalled();
+        var exception = await Assert.ThrowsAsync<DlcFormatException>(() => CreateDecoder(handler).DecodeAsync(payload + DlcTestFactory.KeyPart(), Token));
 
         Assert.Contains($"({length} bytes)", exception.Message);
+        Assert.Empty(handler.Requests);
     }
 
     [Fact]
