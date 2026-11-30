@@ -35,6 +35,11 @@ internal sealed class FakeKeyServiceHandler(Func<HttpRequestMessage, Cancellatio
         });
     }
 
+    public static FakeKeyServiceHandler ReturningEndlessBody()
+    {
+        return new FakeKeyServiceHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new EndlessContent() }));
+    }
+
     public static FakeKeyServiceHandler MustNotBeCalled()
     {
         return Throwing(new InvalidOperationException("The key service must not be contacted."));
@@ -44,5 +49,24 @@ internal sealed class FakeKeyServiceHandler(Func<HttpRequestMessage, Cancellatio
     {
         Requests.Add(request.RequestUri!);
         return respond(request, cancellationToken);
+    }
+
+    private sealed class EndlessContent : HttpContent
+    {
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+        {
+            return SerializeToStreamAsync(stream, context, CancellationToken.None);
+        }
+
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context, CancellationToken cancellationToken)
+        {
+            return Task.Delay(Timeout.Infinite, cancellationToken);
+        }
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
     }
 }

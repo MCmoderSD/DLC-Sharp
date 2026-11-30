@@ -314,6 +314,14 @@ public class DlcDecoderTests
     }
 
     [Fact]
+    public async Task DecodeAsyncWhenTheAnswerDoesNotEndInTimeThrowsATimeoutError()
+    {
+        var decoder = CreateDecoder(FakeKeyServiceHandler.ReturningEndlessBody(), new DlcDecoderOptions { Timeout = TimeSpan.FromMilliseconds(50) });
+        var exception = await Assert.ThrowsAsync<DlcServiceException>(() => decoder.DecodeAsync(SampleDlc(), Token).WaitAsync(TimeSpan.FromSeconds(5), Token));
+        Assert.Equal(DlcServiceError.Timeout, exception.Error);
+    }
+
+    [Fact]
     public async Task DecodeAsyncWhenTheCallerCancelsThrowsTheCancellationInsteadOfAServiceError()
     {
         var decoder = CreateDecoder(FakeKeyServiceHandler.Hanging());
